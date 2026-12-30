@@ -203,6 +203,8 @@ function render(){
   else if (view.name === "listening") renderListening();
   else if (view.name === "spractice") renderSpPractice();
   else if (view.name === "wtype") renderWType();
+  else if (view.name === "wt1") renderWT1();
+  else if (view.name === "wt1model") renderWT1Model();
   else if (view.name === "wcrit") renderWCrit();
   else if (view.name === "wlink") renderWLink();
   else if (view.name === "wpractice") renderWPractice();
@@ -364,7 +366,7 @@ function renderHelp(){
       ${step(4, "Listelerini takip et", `<p><b>Kelime</b> sekmesindeki <b>Kelime listelerin</b> bölümünde her kelimenin hangi listede olduğunu görürsün ve istediğin listeyi ayrıca çalışabilirsin. İki kez <i>Bilmiyorum</i> dediğin kelimeler <b>Zorlandıkların</b> bölümünde toplanır.</p>`)}
       ${step(5, "Her gün biraz çalış", `<p>Günlük hedefini (10, 20, 30 ya da 50 kart) seç. Her gün çalıştıkça 🔥 serin uzar, çalışma takvimin yeşillenir. Az ama her gün çalışmak, haftada bir uzun çalışmaktan çok daha etkilidir.</p>`)}
       ${step(6, "Hikâye oku", `<p><b>Okuma</b> sekmesinde A1'den C1'e 45 hikâye var; sıradaki önerilen hikâye en üstte durur. Gerçek sınava hazırlık için aynı sekmede 3 pasaj, 40 soru ve 60 dakikalık <b>IELTS Reading testi</b> var; bitirince tahmini band puanını ve en çok zorlandığın soru tipini görürsün. Bilmediğin kelimeye dokun: Türkçesini ve cümleyi görürsün, istersen destene eklersin. Hikâyenin sonundaki <b>True / False / Not Given</b> soruları IELTS Reading'e hazırlar.</p>`)}
-      ${step(6.5, "Writing pratiği yap", `<p><b>Writing</b> sekmesinde Task 2'nin beş deneme türünü, her biri için yapı şablonunu ve açıklamalı band 7+ örnek denemeyi bulursun. <b>Deneme yaz</b> ile 40 dakikalık sayaçla bir soru cevapla; bitirince kelime sayısı, paragraf, bağlaç çeşitliliği, tekrar ve akademik üslup otomatik kontrol edilir, sonra kendi değerlendirme listeni doldurursun. Haftada en az iki deneme hedefle.</p>`)}
+      ${step(6.5, "Writing pratiği yap", `<p><b>Writing</b> sekmesinde iki görev var. <b>Task 1</b> için grafik, tablo ve süreç şeması betimleme rehberi, dil bankası ve grafikli 5 örnek cevap; <b>Task 2</b> için beş deneme türü, yapı şablonları ve açıklamalı band 7+ örnek denemeler. <b>Task 1 yaz</b> 20 dakika, <b>Task 2 yaz</b> 40 dakika sayaçla başlar. <b>Deneme yaz</b> ile 40 dakikalık sayaçla bir soru cevapla; bitirince kelime sayısı, paragraf, bağlaç çeşitliliği, tekrar ve akademik üslup otomatik kontrol edilir, sonra kendi değerlendirme listeni doldurursun. Haftada en az iki deneme hedefle.</p>`)}
       ${step(6.7, "Speaking ve Listening", `<p><b>Speaking</b> sekmesinde sınav biçimi, kriterler, Part 1 konuları, Part 2 cue card'ları ve örnek konuşmalar var. <b>Deneme sınavı</b> Part 1, 2 ve 3'ü sırayla yaptırır; her cevabını kaydeder, sonunda dinlersin. Kayıtlar yalnızca senin cihazında durur ve sayfadan çıkınca silinir. Aynı sekmedeki <b>Listening rehberi</b> stratejileri ve resmî ücretsiz deneme kaynaklarını gösterir.</p>`)}
       ${step(7, "İlerlemeni koru", `<p>İlerlemen bu tarayıcıda saklanır. Sayfanın en altındaki <b>Yedeği indir</b> tüm ilerlemeni (desteler, takvim, hedef, skorlar, denemeler) tek dosyaya kaydeder. Bu dosyayı diğer cihazına at (iPhone'a AirDrop ya da Dosyalar ile) ve orada <b>Yedekten yükle</b> de: iki cihazın ilerlemesi <b>birleştirilir</b>, hiçbir şey silinmez, aynı desteler tek deste olur ve her kelimede en son çalışılan hâli alınır. Telefonda tarayıcı menüsünden <b>Ana ekrana ekle</b> dersen Fişlik uygulama gibi açılır ve internetsiz de çalışır.</p>`)}
     </ol>
@@ -1140,7 +1142,8 @@ let wr = { draft: null, essays: [] };   // draft: { pid, text, secs, done }  ess
 try { const x = JSON.parse(localStorage.getItem(WR_KEY) || "null"); if (x && Array.isArray(x.essays)) wr = { draft: x.draft || null, essays: x.essays }; } catch {}
 function saveWr(){ try { localStorage.setItem(WR_KEY, JSON.stringify(wr)); } catch { toast("Taslak kaydedilemedi: tarayıcı depolaması dolu ya da kapalı."); } }
 const wrType = k => WR.types.find(t => t.key === k);
-const wrPrompt = id => WR.prompts.find(p => p.id === id);
+const wrPrompt = id => WR.prompts.find(p => p.id === id) || (() => { const q = T1 && T1.prompts.find(p => p.id === id); return q && { ...q, task: 1, text: q.prompt, type: "t1" }; })();
+const wrAnalysisFor = (text, p) => p.task === 1 ? wrAnalyzeT1(text, p) : wrAnalyze(text, p.text);
 const wrTopicName = key => (TEMPLATES.find(t => t.key === key) || {}).name || "";
 const wrWords = txt => (String(txt).match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).length;
 const fmtTime = s => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
@@ -1188,28 +1191,34 @@ function renderWriting(){
   const d = wr.draft, dp = d && wrPrompt(d.pid), done = new Set(wr.essays.map(e => e.pid));
   const row = (act, id, lvl, nm, ds) => `<button class="tpl-item storyrow" data-act="${act}" ${id ? `data-id="${esc(id)}"` : ""}><span class="lvl">${lvl}</span><span><span class="nm">${nm}</span><span class="ds">${ds}</span></span><span class="go" aria-hidden="true">→</span></button>`;
   app.innerHTML = header() + navHTML("writing") + `
-    <h2 class="ptitle">Writing Task 2</h2>
-    <p class="hint">40 dakikada en az 250 kelimelik bir deneme. Puanın dört kritere göre verilir; önce türleri ve örnekleri incele, sonra sayaçla pratik yap. Bu hafta ${weekEssays()} / ${WR_WEEKLY} deneme yazdın.</p>
+    <h2 class="ptitle">Writing</h2>
+    <p class="hint">Sınavda 60 dakikada iki görev: Task 1 (grafik betimleme, 20 dk, 150+ kelime) ve Task 2 (deneme, 40 dk, 250+ kelime; puanda iki kat ağırlıklı). Bu hafta ${weekEssays()} / ${WR_WEEKLY} yazı yazdın.</p>
     <section class="wr-cta">
-      ${dp ? `<div><div class="nm">Yarım kalan denemen</div><div class="ds">${esc(dp.text.slice(0, 90))}… · ${wrWords(d.text)} kelime · ${fmtTime(d.secs || 0)}</div></div>
+      ${dp ? `<div><div class="nm">Yarım kalan ${wrCfg(dp).label} yazın</div><div class="ds">${esc(dp.text.slice(0, 90))}… · ${wrWords(d.text)} kelime · ${fmtTime(d.secs || 0)}</div></div>
         <div class="row"><button class="btn hl" data-act="wcontinue">Devam et</button><button class="btn ghost" data-act="wnew">Yeni soru</button></div>`
-      : `<div><div class="nm">Deneme yaz</div><div class="ds">Rastgele bir soru gelir, sayaç başlar. Bitirince otomatik kontroller ve değerlendirme listesi çıkar.</div></div>
-        <button class="btn hl" data-act="wnew">Başla</button>`}
+      : `<div><div class="nm">Yaz</div><div class="ds">Rastgele bir soru gelir, sayaç başlar. Bitirince otomatik kontroller ve değerlendirme listesi çıkar.</div></div>
+        <div class="row"><button class="btn hl" data-act="wnew">Task 2 yaz</button>${T1 ? `<button class="btn" data-act="wnew1">Task 1 yaz</button>` : ""}</div>`}
     </section>
-    <h3 class="sec">Deneme türleri</h3>
+    ${T1 ? `<h3 class="sec">Task 1 · Academic (grafik betimleme)</h3>
+    <div class="tpl">${row("wt1", "", "1", "Task 1 rehberi ve dil bankası", "Yapı, genel özet, sık hatalar; artış, azalış, karşılaştırma ve süreç dili")}
+      ${T1.models.map(m => row("wt1model", m.id, "📈", `Örnek: ${esc(m.kind)}`, "Grafik ve paragraf notlarıyla band 7+ cevap")).join("")}</div>
+    <details class="wr-bank"><summary>Task 1 soru bankası <span class="hint">${T1.prompts.length} soru</span></summary>
+      ${T1.prompts.map(p => `<div class="wr-q"><div>${esc(p.prompt.split(". Summarise")[0])}.<div class="hint">${esc(p.kind)}${done.has(p.id) ? ` · <span class="qz-best">✓ yazıldı</span>` : ""}</div></div><button class="btn small" data-act="wstart" data-id="${p.id}">Yaz</button></div>`).join("")}
+    </details>` : ""}
+    <h3 class="sec">Task 2 · deneme türleri</h3>
     <div class="tpl">${WR.types.map((t, i) => row("wtype", t.key, i + 1, `${esc(t.name)} · ${esc(t.tr)}`, `Soruda: “${esc(t.spot[0])}” · örnek deneme`)).join("")}</div>
     <h3 class="sec">Rehber</h3>
     <div class="tpl">
       ${row("wcrit", "", "4", "Puanlama kriterleri", "Band 7 için her kriterde ne gerekir?")}
       ${row("wlink", "", "Aa", "Bağlaç bankası", `${WR.linkers.reduce((n, g) => n + g.items.length, 0)} bağlaç, işlevine göre, Türkçe ve örnekle`)}
     </div>
-    <h3 class="sec">Soru bankası</h3>
+    <h3 class="sec">Task 2 soru bankası</h3>
     ${WR.types.map(t => `<details class="wr-bank"><summary>${esc(t.name)} <span class="hint">${WR.prompts.filter(p => p.type === t.key).length} soru</span></summary>
       ${WR.prompts.filter(p => p.type === t.key).map(p => `<div class="wr-q"><div>${esc(p.text)}<div class="hint">${esc(wrTopicName(p.topic))}${done.has(p.id) ? ` · <span class="qz-best">✓ yazıldı</span>` : ""}</div></div><button class="btn small" data-act="wstart" data-id="${p.id}">Yaz</button></div>`).join("")}
     </details>`).join("")}
     <h3 class="sec">Denemelerin</h3>
-    ${wr.essays.length ? `<div class="tpl">${wr.essays.slice().reverse().map(e => { const p = wrPrompt(e.pid) || { text: "", type: "" }, tp = wrType(p.type);
-      return row("wessay", e.id, `${e.words}`, `${esc(new Date(e.date).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }))} · ${esc(tp ? tp.name : "")}`, `${esc(p.text.slice(0, 80))}… · ${e.words} kelime · liste ${e.checks.filter(Boolean).length}/${WR.checklist.length}`); }).join("")}</div>`
+    ${wr.essays.length ? `<div class="tpl">${wr.essays.slice().reverse().map(e => { const p = wrPrompt(e.pid) || { text: "", type: "" }, tp = wrType(p.type), cfg = wrCfg(p);
+      return row("wessay", e.id, `${e.words}`, `${esc(new Date(e.date).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }))} · ${cfg.label} · ${esc(p.task === 1 ? p.kind : tp ? tp.name : "")}`, `${esc(p.text.slice(0, 80))}… · ${e.words} kelime · liste ${e.checks.filter(Boolean).length}/${cfg.check.length}`); }).join("")}</div>`
       : `<div class="empty">Henüz kaydedilmiş denemen yok. İlk denemeni yazınca burada görünür.</div>`}
   ` + footer();
 }
@@ -1254,41 +1263,191 @@ function renderWLink(){
   ` + footer();
 }
 
+/* ---------- Writing Task 1: grafikler ---------- */
+const T1 = window.FISLIK_TASK1 || null;
+const T1_CHECK = [
+  ["TA", "Girişte görevi kendi kelimelerimle yeniden yazdım."],
+  ["TA", "'Overall' ile başlayan, sayı içermeyen bir genel özet yazdım."],
+  ["TA", "Her sayıyı listelemek yerine en önemli özellikleri seçtim."],
+  ["TA", "Verdiğim sayılar grafikle birebir tutuyor; görüş ya da sebep eklemedim."],
+  ["CC", "Bilgiyi mantıklı iki gruba ayırıp iki gövde paragrafında anlattım."],
+  ["LR", "Aynı fiili tekrarlamadım (rise, climb, increase…) ve zarflarla şiddeti belirttim."],
+  ["GRA", "Karşılaştırma yapıları (twice as…, the highest…) ve doğru zamanları kullandım."],
+  ["GRA", "Son kontrolde sayıları, birimleri ve -s takılarını gözden geçirdim."],
+];
+const wrCfg = p => p && p.task === 1 ? { min: 150, time: 20 * 60, check: T1_CHECK, label: "Task 1" } : { min: 250, time: 40 * 60, check: WR.checklist, label: "Task 2" };
+const SER = n => `var(--c${n % 6 + 1})`, DASH = ["", "7 5", "2 4"];
+
+function chartHTML(c){
+  if (!c) return "";
+  const fmtN = v => (Math.round(v * 10) / 10).toLocaleString("en-GB");
+  const legend = items => `<div class="ch-legend">${items.map(([name, i, extra]) => `<span><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="${SER(i)}" stroke-width="3" ${c.type === "line" && DASH[i] ? `stroke-dasharray="${DASH[i]}"` : ""} stroke-linecap="round"/></svg>${esc(name)}${extra ? ` <b>${esc(extra)}</b>` : ""}</span>`).join("")}</div>`;
+  const dataTable = (head, rows) => `<details class="ch-data"><summary>Verileri tablo olarak gör</summary><table class="ch-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => i ? `<td>${esc(String(v))}</td>` : `<th>${esc(String(v))}</th>`).join("")}</tr>`).join("")}</tbody></table></details>`;
+  const note = `<div class="ch-note">Veriler kurgusaldır; yalnızca alıştırma amaçlıdır.</div>`;
+
+  if (c.type === "line" || c.type === "bar") {
+    const W = 640, H = 300, ml = 46, mr = c.type === "line" ? 112 : 14, mt = 22, mb = 34, pw = W - ml - mr, ph = H - mt - mb;
+    const yMin = c.yMin || 0, yMax = c.yMax, span = yMax - yMin, step = span / 5;
+    const y = v => mt + ph - (v - yMin) / span * ph;
+    let g = `<text x="${ml}" y="12" class="ch-unit">${esc(c.unit)}</text>`;
+    for (let i = 0; i <= 5; i++) { const v = yMin + step * i; g += `<line x1="${ml}" x2="${ml + pw}" y1="${y(v)}" y2="${y(v)}" class="ch-grid${v === 0 && yMin < 0 ? " zero" : ""}"/><text x="${ml - 8}" y="${y(v) + 4}" class="ch-yl">${fmtN(v)}</text>`; }
+    if (c.type === "line") {
+      const n = c.x.length, x = i => ml + (n === 1 ? pw / 2 : i / (n - 1) * pw);
+      c.x.forEach((lab, i) => { g += `<text x="${x(i)}" y="${H - 10}" class="ch-xl">${esc(lab)}</text>`; });
+      const ends = [];
+      c.series.forEach((s, si) => {
+        g += `<polyline points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${SER(si)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ${DASH[si] ? `stroke-dasharray="${DASH[si]}"` : ""}/>`;
+        s.values.forEach((v, i) => { g += `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${SER(si)}" class="ch-pt"><title>${esc(s.name)}, ${esc(c.x[i])}: ${fmtN(v)} ${esc(c.unit)}</title></circle>`; });
+        ends.push({ y: y(s.values[s.values.length - 1]), name: s.name, si });
+      });
+      // seri adları çizgilerin sonunda; üst üste binmesin diye en az 15 px aralık
+      ends.sort((a, b) => a.y - b.y).forEach((e, i, arr) => { if (i && e.y - arr[i - 1].y < 15) e.y = arr[i - 1].y + 15; g += `<text x="${ml + pw + 10}" y="${e.y + 4}" class="ch-end">${esc(e.name)}</text>`; });
+    } else {
+      const n = c.x.length, s = c.series.length, gw = pw / n, bw = Math.min(30, (gw * .72 - (s - 1) * 2) / s);
+      c.x.forEach((lab, i) => {
+        const gx = ml + gw * i + (gw - (bw * s + (s - 1) * 2)) / 2;
+        c.series.forEach((se, si) => {
+          const v = se.values[i], bx = gx + si * (bw + 2), top = y(v), h = y(0) - top;
+          g += `<path d="M${bx},${y(0)} V${top + 3} Q${bx},${top} ${bx + 3},${top} H${bx + bw - 3} Q${bx + bw},${top} ${bx + bw},${top + 3} V${y(0)} Z" fill="${SER(si)}" class="ch-bar"><title>${esc(se.name)}, ${esc(lab)}: ${fmtN(v)} ${esc(c.unit)}</title></path>`;
+          g += `<text x="${bx + bw / 2}" y="${top - 5}" class="ch-val">${fmtN(v)}</text>`;
+        });
+        g += `<text x="${ml + gw * i + gw / 2}" y="${H - 10}" class="ch-xl">${esc(lab)}</text>`;
+      });
+    }
+    const aria = `${c.type === "line" ? "Çizgi grafik" : "Sütun grafik"}: ${c.series.map(s => s.name).join(", ")}; ${c.x[0]}–${c.x[c.x.length - 1]}.`;
+    return `<figure class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>
+      ${legend(c.series.map((s, i) => [s.name, i]))}${note}
+      ${dataTable(["", ...c.x], c.series.map(s => [s.name, ...s.values]))}</figure>`;
+  }
+  if (c.type === "pie") {
+    const R = 92, S = 230, names = c.pies[0].slices.map(sl => sl[0]);
+    const pie = p => {
+      const tot = p.slices.reduce((a, b) => a + b[1], 0); let a0 = -Math.PI / 2, g = "";
+      p.slices.forEach(([name, v]) => {
+        const i = names.indexOf(name), a1 = a0 + v / tot * Math.PI * 2, cx = S / 2, cy = S / 2;
+        const large = a1 - a0 > Math.PI ? 1 : 0, P = a => `${cx + R * Math.cos(a)},${cy + R * Math.sin(a)}`;
+        g += `<path d="M${cx},${cy} L${P(a0)} A${R},${R} 0 ${large} 1 ${P(a1)} Z" fill="${SER(i)}" class="ch-slice"><title>${esc(name)}: ${v}%</title></path>`;
+        if (v / tot >= .07) { const m = (a0 + a1) / 2; g += `<text x="${cx + R * .64 * Math.cos(m)}" y="${cy + R * .64 * Math.sin(m) + 4}" class="ch-pl">${v}%</text>`; }
+        a0 = a1;
+      });
+      return `<div class="ch-pie"><svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${esc(p.label)}: ${esc(p.slices.map(([n, v]) => `${n} ${v}%`).join(", "))}">${g}</svg><div class="ch-pie-l">${esc(p.label)}</div></div>`;
+    };
+    const extra = name => c.pies.map(p => (p.slices.find(s => s[0] === name) || [, "–"])[1] + "%").join(" → ");
+    return `<figure class="chart"><div class="ch-pies">${c.pies.map(pie).join("")}</div>
+      ${legend(names.map((n, i) => [n, i, extra(n)]))}${note}</figure>`;
+  }
+  if (c.type === "table") {
+    return `<figure class="chart">${c.caption ? `<div class="ch-unit-h">${esc(c.caption)}</div>` : ""}<table class="ch-table big"><thead><tr>${c.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${c.rows.map(r => `<tr>${r.map((v, i) => i ? `<td>${esc(typeof v === "number" ? v.toLocaleString("en-GB") : v)}</td>` : `<th>${esc(v)}</th>`).join("")}</tr>`).join("")}</tbody></table>${note}</figure>`;
+  }
+  if (c.type === "process") {
+    return `<figure class="chart"><ol class="ch-flow${c.cycle ? " cycle" : ""}">${c.steps.map((st, i) => `<li><span class="ch-step">${i + 1}</span>${esc(st)}</li>`).join("")}</ol>
+      ${c.cycle ? `<div class="ch-note">↻ Döngü: son aşamadan sonra süreç başa döner.</div>` : ""}</figure>`;
+  }
+  return "";
+}
+
+// Task 1 otomatik kontrolleri
+function wrAnalyzeT1(text, p){
+  const words = wrWords(text), paras = text.split(/\n+/).filter(x => wrWords(x) >= 5).length;
+  const overview = /\b(overall|in general|it is clear that|it is evident that|generally speaking)\b/i.test(text);
+  const numbers = (text.match(/\d[\d,.]*\s*(%|percent|per cent)?/g) || []).length;
+  const opinion = (text.match(/\b(I think|I believe|in my (view|opinion)|I feel|probably because|this is because)\b/gi) || []);
+  const contractions = [...new Set((text.match(/\b[A-Za-z]+(?:n['’]t|['’](?:re|ll|ve|m|d))\b/gi) || []).map(x => x.toLowerCase()))];
+  const verbs = ["rise", "rose", "risen", "increase", "grew", "grow", "climb", "soar", "rocket", "jump", "fall", "fell", "fallen", "decrease", "decline", "drop", "plummet", "dip", "remain", "level", "fluctuate", "peak", "double", "triple", "overt"];
+  const used = verbs.filter(v => new RegExp(`\\b${v}`, "i").test(text));
+  const isProcess = p.chart && p.chart.type === "process", isLine = p.chart && p.chart.type === "line";
+  // sütun, pasta ve tablolar çoğu zaman zaman değil karşılaştırma gösterir: karşılaştırma dili de yeterli
+  const comps = ["twice", "three times", "half", "more than", "less than", "higher", "lower", "highest", "lowest", "largest", "smallest", "compared with", "whereas", "by contrast", "in contrast", "while", "similar"].filter(w => new RegExp(`\\b${w}\\b`, "i").test(text));
+  // edilgen yapı: düzenli (-ed) ve süreçlerde sık geçen düzensiz fiiller (laid, made, taken…)
+  const passive = (text.match(/\b(is|are|was|were|be|been)\s+(\w+ed|laid|made|taken|given|sent|cut|built|grown|known|shown|put|kept|held|found|brought|sold|fed|left|written|done|seen|chosen|frozen|broken|spread|set|thrown)\b/gi) || []).length;
+  return { words, checks: [
+    { ok: words >= 150, title: `Uzunluk: ${words} kelime`, note: words >= 150 ? "En az 150 kelime şartı karşılandı." : `Task 1'de en az 150 kelime gerekir; ${150 - words} kelime daha.` },
+    { ok: paras >= 3 && paras <= 5, title: `Paragraf: ${paras}`, note: paras >= 3 && paras <= 5 ? "Giriş, genel özet ve gövde için uygun." : "Genelde 3–4 paragraf: giriş, genel özet, iki gövde. Paragrafları boş satırla ayır." },
+    { ok: overview, title: "Genel özet", note: overview ? "'Overall' benzeri bir genel özet var. Sayı içermediğinden ve en önemli iki özelliği söylediğinden emin ol." : "Genel özet bulunamadı. 'Overall, ...' ile en belirgin iki özelliği söyleyen bir paragraf ekle; Task Achievement için en önemli kısım bu." },
+    isProcess
+      ? { ok: passive >= 3, title: `Edilgen yapı: ${passive}`, note: passive >= 3 ? "Süreç dili için edilgen yapı (is collected, are sorted) kullanılmış." : "Süreçlerde edilgen yapı beklenir: 'Paper is collected', 'it is sorted'." }
+      : { ok: numbers >= 4, title: `Veri: ${numbers} sayı`, note: numbers >= 4 ? "Önemli değerleri sayılarla vermişsin; sayıların grafikle birebir tuttuğunu kontrol et." : "Gövde paragraflarında önemli değerleri sayılarla ver (en az 4–5 değer)." },
+    isProcess
+      ? { ok: /\b(first|next|then|after that|finally|once)\b/i.test(text), title: "Sıralama", note: "Aşamaları 'First, Next, After that, Finally' gibi bağlaçlarla sırala." }
+      : isLine
+        ? { ok: used.length >= 3, title: `Eğilim dili: ${used.length} farklı fiil`, note: used.length >= 3 ? `Kullandıkların: ${used.join(", ")}.` : "Değişimi anlatırken farklı fiiller kullan: rise, climb, fall, decline, remain stable, peak…" }
+        : { ok: used.length >= 3 || comps.length >= 3, title: `Karşılaştırma ve eğilim dili: ${comps.length + used.length}`, note: used.length >= 3 || comps.length >= 3 ? `Kullandıkların: ${[...comps, ...used].join(", ")}.` : "Değerleri birbiriyle karşılaştır: twice as high as, the highest, whereas, compared with; değişim varsa rise, fall gibi fiiller kullan." },
+    { ok: !opinion.length && !contractions.length, title: "Nesnellik ve üslup", note: opinion.length || contractions.length ? `Kaçınılması gerekenler: ${[...new Set([...opinion.map(o => o.toLowerCase()), ...contractions])].join(", ")}. Task 1'de görüş ya da grafikte olmayan sebep yazılmaz; kısaltma kullanılmaz.` : "Görüş, sebep ya da kısaltma yok." },
+  ] };
+}
+
+function renderWT1(){
+  app.innerHTML = header() + `
+    <button class="back" data-act="writing">← Writing</button>
+    <h2 class="ptitle">Task 1 rehberi</h2>
+    <p>${esc(T1.intro)}</p>
+    <h3 class="sec">Yapı</h3>
+    <ol class="wr-struct">${T1.structure.map(([h, d]) => `<li><b>${esc(h)}:</b> ${esc(d)}</li>`).join("")}</ol>
+    <h3 class="sec">Kriterler</h3>
+    ${T1.criteria.map(([n, tr, d]) => `<section class="wr-crit"><h3>${esc(n)} <span class="hint">· ${esc(tr)}</span></h3><p>${esc(d)}</p></section>`).join("")}
+    <h3 class="sec">Sık yapılan hatalar</h3>
+    <div class="wa">${T1.mistakes.map(m => `<div class="wa-row warn"><span class="wa-ic" aria-hidden="true">!</span><div>${esc(m)}</div></div>`).join("")}</div>
+    <h3 class="sec">Dil bankası</h3>
+    ${T1.language.map(g => `<h3 class="sec">${esc(g.group)}</h3><div class="wr-links">${g.items.map(([en, tr]) => `<div class="wr-link"><b>${esc(en)}</b> <span class="hint">${esc(tr)}</span></div>`).join("")}</div>`).join("")}
+  ` + footer();
+}
+
+function renderWT1Model(){
+  const m = T1.models.find(x => x.id === view.id); if (!m) return go({ name: "writing" });
+  app.innerHTML = header() + `
+    <button class="back" data-act="writing">← Writing</button>
+    <h2 class="ptitle">${esc(m.kind)} <span class="hint">· örnek cevap</span></h2>
+    <div class="wr-box">${esc(m.prompt)}</div>
+    ${chartHTML(m.chart)}
+    <h3 class="sec">Band 7+ örnek cevap</h3>
+    <article class="wr-model">${m.paras.map(([p, note]) => `<p>${esc(p)}</p><div class="wr-note">${esc(note)}</div>`).join("")}
+      <div class="hint">${wrWords(m.paras.map(p => p[0]).join(" "))} kelime · Task 1'de en az 150 kelime, yaklaşık 20 dakika.</div></article>
+    <div class="row" style="margin-top:16px"><button class="btn hl" data-act="wnew1">Task 1 pratiği yap</button></div>
+  ` + footer();
+}
+const pickT1 = () => { const fresh = T1.prompts.filter(p => !wr.essays.some(e => e.pid === p.id)); const from = fresh.length ? fresh : T1.prompts; return from[Math.floor(Math.random() * from.length)].id; };
+
 let wrTimer = null;
 function stopWrTimer(){ clearInterval(wrTimer); wrTimer = null; }
 function renderWPractice(){
   const d = wr.draft, p = d && wrPrompt(d.pid); if (!p) return go({ name: "writing" });
-  const t = wrType(p.type), topic = TEMPLATES.find(x => x.key === p.topic);
+  const cfg = wrCfg(p), isT1 = p.task === 1;
+  const t = isT1 ? { name: p.kind, key: "" } : wrType(p.type), topic = TEMPLATES.find(x => x.key === p.topic);
+  const exampleBtn = isT1 ? `<button class="helplink" data-act="wt1model" data-id="${(T1.models.find(m => m.chart.type === p.chart.type) || T1.models[0]).id}">örnek cevaba</button>` : `<button class="helplink" data-act="wtype" data-id="${t.key}">örnek denemeye</button>`;
   const words = topic ? topic.cards.slice().sort((a, b) => (a[0] > b[0] ? 1 : -1)).filter((_, i) => i % 3 === 0).slice(0, 12) : [];
   if (d.done) {
-    const a = wrAnalyze(d.text, p.text);
+    const a = wrAnalysisFor(d.text, p);
     app.innerHTML = header() + `
       <button class="back" data-act="wedit">← Yazmaya dön</button>
       <h2 class="ptitle">Kontrol</h2>
-      <div class="wr-box"><b>${esc(t.name)}:</b> ${esc(p.text)}</div>
+      <div class="wr-box"><b>${cfg.label} · ${esc(t.name)}:</b> ${esc(p.text)}</div>
       <h3 class="sec">Otomatik kontroller</h3>
       <p class="hint">Bunlar band puanı değil; sadece ölçülebilen şeyler. Asıl değerlendirmeyi aşağıdaki listeyle sen yaparsın.</p>
       ${analysisHTML(a)}
       <h3 class="sec">Kendini değerlendir</h3>
-      <p class="hint">Denemeni tekrar oku ve doğru olan maddeleri işaretle. Emin olamadığın maddeler için <button class="helplink" data-act="wtype" data-id="${t.key}">örnek denemeye</button> bak.</p>
-      <div class="wr-check">${WR.checklist.map(([k, txt], i) => `<label><input type="checkbox" data-wcheck="${i}"> <span class="wr-crit-tag">${k}</span> ${esc(txt)}</label>`).join("")}</div>
+      <p class="hint">Denemeni tekrar oku ve doğru olan maddeleri işaretle. Emin olamadığın maddeler için ${exampleBtn} bak.</p>
+      <div class="wr-check">${cfg.check.map(([k, txt], i) => `<label><input type="checkbox" data-wcheck="${i}"> <span class="wr-crit-tag">${k}</span> ${esc(txt)}</label>`).join("")}</div>
       <div class="row" style="margin-top:14px"><button class="btn hl" data-act="wsave">Denemeyi kaydet</button><button class="btn ghost" data-act="wedit">Düzenlemeye dön</button></div>
     ` + footer();
     return;
   }
-  const left = WR_TIME - (d.secs || 0);
+  const left = cfg.time - (d.secs || 0);
   app.innerHTML = `
     <div class="top studytop"><button class="back" data-act="wexit">← Çık</button>
       <div class="wr-timer${left < 0 ? " over" : ""}" aria-live="off"><span data-wtime>${left >= 0 ? fmtTime(left) : "+" + fmtTime(-left)}</span>
         <button class="btn small ghost" data-act="wtimer">${wrTimer ? "Duraklat" : (d.secs ? "Devam" : "Sayacı başlat")}</button></div></div>
-    <div class="wr-box"><span class="recbadge">${esc(t.name)}</span> ${esc(p.text)}
-      <div class="hint" style="margin-top:6px">İpucu: İlk 5 dakikayı planlamaya, son 3 dakikayı kontrole ayır.</div></div>
+    <div class="wr-box"><span class="recbadge">${cfg.label} · ${esc(t.name)}</span> ${esc(p.text)}
+      <div class="hint" style="margin-top:6px">${isT1 ? "İpucu: Önce 2–3 dakika grafiğe bak ve en belirgin iki özelliği bul; genel özetin bunlar olacak." : "İpucu: İlk 5 dakikayı planlamaya, son 3 dakikayı kontrole ayır."}</div></div>
+    ${isT1 ? chartHTML(p.chart) : ""}
     <textarea class="wr-text" data-field="essay" spellcheck="false" autocomplete="off" autocapitalize="sentences" lang="en" placeholder="Denemeni buraya yaz. Paragrafları boş satırla ayır.">${esc(d.text)}</textarea>
     <div class="wr-bar"><span data-wcount>${wrWords(d.text)} kelime</span><span class="hint">Sınavda yazım denetimi olmadığı için burada da kapalı.</span>
       <button class="btn hl" data-act="wfinish">Bitir ve kontrol et</button></div>
-    <details class="wr-help"><summary>Yapı ve kalıplar · ${esc(t.name)}</summary>
+    ${isT1 ? `<details class="wr-help"><summary>Task 1 yapısı</summary><ol class="wr-struct">${T1.structure.map(([h, x]) => `<li><b>${esc(h)}:</b> ${esc(x)}</li>`).join("")}</ol></details>
+    <details class="wr-help"><summary>Dil bankası</summary>${T1.language.map(g => `<div class="wr-words"><b>${esc(g.group)}:</b> ${g.items.map(([en]) => `<span>${esc(en)}</span>`).join("")}</div>`).join("")}</details>`
+    : `<details class="wr-help"><summary>Yapı ve kalıplar · ${esc(t.name)}</summary>
       <ol class="wr-struct">${t.structure.map(([h, x]) => `<li><b>${esc(h)}:</b> ${esc(x)}</li>`).join("")}</ol>
-      <ul class="wr-frames">${t.frames.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>
+      <ul class="wr-frames">${t.frames.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>`}
     ${words.length ? `<details class="wr-help"><summary>Konu kelimeleri · ${esc(topic.name)}</summary>
       <div class="wr-words">${words.map(c => `<span><b>${esc(c[0])}</b> ${esc(c[2])}</span>`).join("")}</div></details>` : ""}
   `;
@@ -1296,14 +1455,14 @@ function renderWPractice(){
 }
 function updateWrCount(){
   const el = app.querySelector("[data-wcount]"); if (!el || !wr.draft) return;
-  const n = wrWords(wr.draft.text); el.textContent = `${n} kelime`; el.className = n >= WR_MIN ? "ok" : "";
+  const n = wrWords(wr.draft.text); el.textContent = `${n} kelime`; el.className = n >= wrCfg(wrPrompt(wr.draft.pid)).min ? "ok" : "";
 }
 function tickWr(){
   if (!wr.draft) return stopWrTimer();
   wr.draft.secs = (wr.draft.secs || 0) + 1;
-  const left = WR_TIME - wr.draft.secs, el = app.querySelector("[data-wtime]");
+  const cfg = wrCfg(wrPrompt(wr.draft.pid)), left = cfg.time - wr.draft.secs, el = app.querySelector("[data-wtime]");
   if (el) { el.textContent = left >= 0 ? fmtTime(left) : "+" + fmtTime(-left); el.parentElement.classList.toggle("over", left < 0); }
-  if (left === 0) toast("40 dakika doldu. Sınavda bu noktada kalem bırakılır; yine de bitirebilirsin.", 6000);
+  if (left === 0) toast(`${cfg.time / 60} dakika doldu. ${cfg.label === "Task 1" ? "Sınavda Task 2'ye geçme zamanı" : "Sınavda bu noktada kalem bırakılır"}; yine de bitirebilirsin.`, 6000);
   if (wr.draft.secs % 10 === 0) saveWr();
 }
 function startWr(pid){
@@ -1317,17 +1476,19 @@ function pickPrompt(type){
 }
 function renderWEssay(){
   const e = wr.essays.find(x => x.id === view.id); if (!e) return go({ name: "writing" });
-  const p = wrPrompt(e.pid) || { text: "", type: "" }, t = wrType(p.type);
+  const p = wrPrompt(e.pid) || { text: "", type: "" }, t = wrType(p.type), cfg = wrCfg(p);
+  const m1 = p.task === 1 && (T1.models.find(m => m.chart.type === p.chart.type) || T1.models[0]);
   app.innerHTML = header() + `
     <button class="back" data-act="writing">← Writing</button>
     <h2 class="ptitle">${esc(new Date(e.date).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }))}</h2>
-    <div class="wr-box"><b>${esc(t ? t.name : "")}:</b> ${esc(p.text)}</div>
+    <div class="wr-box"><b>${cfg.label} · ${esc(p.task === 1 ? p.kind : t ? t.name : "")}:</b> ${esc(p.text)}</div>
+    ${p.task === 1 ? chartHTML(p.chart) : ""}
     <article class="wr-model wr-mine">${e.text.split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join("")}
       <div class="hint">${e.words} kelime · ${fmtTime(e.secs || 0)} sürede yazıldı</div></article>
-    <h3 class="sec">Otomatik kontroller</h3>${analysisHTML(wrAnalyze(e.text, p.text))}
-    <h3 class="sec">Kendi değerlendirmen · ${e.checks.filter(Boolean).length} / ${WR.checklist.length}</h3>
-    <ul class="wr-checked">${WR.checklist.map(([k, txt], i) => `<li class="${e.checks[i] ? "ok" : ""}"><span class="wa-ic">${e.checks[i] ? "✓" : "·"}</span> <span class="wr-crit-tag">${k}</span> ${esc(txt)}</li>`).join("")}</ul>
-    <div class="row" style="margin-top:14px">${t ? `<button class="btn" data-act="wtype" data-id="${t.key}">Örnek denemeyle karşılaştır</button>` : ""}<button class="ib" data-act="wdel" data-id="${e.id}">Denemeyi sil</button></div>
+    <h3 class="sec">Otomatik kontroller</h3>${analysisHTML(wrAnalysisFor(e.text, p))}
+    <h3 class="sec">Kendi değerlendirmen · ${e.checks.filter(Boolean).length} / ${cfg.check.length}</h3>
+    <ul class="wr-checked">${cfg.check.map(([k, txt], i) => `<li class="${e.checks[i] ? "ok" : ""}"><span class="wa-ic">${e.checks[i] ? "✓" : "·"}</span> <span class="wr-crit-tag">${k}</span> ${esc(txt)}</li>`).join("")}</ul>
+    <div class="row" style="margin-top:14px">${m1 ? `<button class="btn" data-act="wt1model" data-id="${m1.id}">Örnek cevapla karşılaştır</button>` : t ? `<button class="btn" data-act="wtype" data-id="${t.key}">Örnek denemeyle karşılaştır</button>` : ""}<button class="ib" data-act="wdel" data-id="${e.id}">Denemeyi sil</button></div>
   ` + footer();
 }
 
@@ -1654,6 +1815,9 @@ app.addEventListener("click", async e => {
     stopRtTimer(); rt = null; go({ name: "stories" });
   }
   else if (act === "wtype") go({ name: "wtype", id });
+  else if (act === "wt1") go({ name: "wt1" });
+  else if (act === "wt1model") go({ name: "wt1model", id });
+  else if (act === "wnew1") { if (!wr.draft || !wrWords(wr.draft.text) || confirm("Yarım kalan yazın silinecek. Yeni soruyla başlansın mı?")) startWr(pickT1()); }
   else if (act === "wcrit") go({ name: "wcrit" });
   else if (act === "wlink") go({ name: "wlink" });
   else if (act === "wessay") go({ name: "wessay", id });
@@ -1668,9 +1832,9 @@ app.addEventListener("click", async e => {
   else if (act === "wedit") { wr.draft.done = false; saveWr(); render(); }
   else if (act === "wexit") { stopWrTimer(); saveWr(); go({ name: "writing" }); }
   else if (act === "wsave") {
-    const d = wr.draft, checks = WR.checklist.map((_, i) => !!app.querySelector(`[data-wcheck="${i}"]`)?.checked);
+    const d = wr.draft, checks = wrCfg(wrPrompt(d.pid)).check.map((_, i) => !!app.querySelector(`[data-wcheck="${i}"]`)?.checked);
     wr.essays.push({ id: uid(), pid: d.pid, text: d.text, words: wrWords(d.text), secs: d.secs || 0, date: now(), checks });
-    wr.draft = null; saveWr(); toast("Denemen kaydedildi."); go({ name: "writing" });
+    wr.draft = null; saveWr(); toast("Yazın kaydedildi."); go({ name: "writing" });
   }
   else if (act === "wdel") { if (confirm("Bu deneme silinsin mi? Geri alınamaz.")) { wr.essays = wr.essays.filter(e => e.id !== id); saveWr(); go({ name: "writing" }); } }
   else if (act === "planEdit") { planEditing = true; render(); app.querySelector("[data-form=plan] select")?.focus(); }

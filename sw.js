@@ -1,7 +1,7 @@
 /* Fişlik service worker: uygulamayı çevrimdışı çalıştırır.
    Uygulama dosyaları önce ağdan istenir (her açılışta güncel sürüm), ağ yoksa ya da
    birkaç saniye içinde cevap gelmezse önbellekteki sürüm verilir. Yazı tipleri önce önbellekten. */
-const CACHE = "fislik-v6";
+const CACHE = "fislik-v7";
 const NET_TIMEOUT = 3500;   // ms; yavaş bağlantıda bu süreden sonra önbellekteki sürüm açılır
 const SHELL = [
   "./",
@@ -11,6 +11,7 @@ const SHELL = [
   "data/decks.js",
   "data/stories.js",
   "data/writing.js",
+  "data/task1.js",
   "data/reading.js",
   "data/speaking.js",
   "manifest.webmanifest",
