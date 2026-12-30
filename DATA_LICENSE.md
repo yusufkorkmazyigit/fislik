@@ -4,7 +4,9 @@
 
 Telif: © 2026 Yusuf Korkmazyiğit (Türkçe anlamlar ve derleme).
 
-`data/stories.js` içindeki hikâyeler ve hikâye sözlüğü konu destelerindeki (`konu-*`) tanımlar ve örnek cümleler ile `data/writing.js`, `data/task1.js`, `data/reading.js` ve `data/speaking.js` içindeki sorular, pasajlar, örnek denemeler ve açıklamalar Fişlik için yazılmış özgün metinlerdir; başka bir eserden alıntı içermez. Aynı CC BY-SA 4.0 lisansıyla paylaşılır.
+`data/stories.js` içindeki hikâyeler ve hikâye sözlüğü konu destelerindeki (`konu-*`) tanımlar ve örnek cümleler ile `data/writing.js`, `data/task1.js`, `data/reading.js`, `data/speaking.js` ve `data/toefl.js` içindeki sorular, pasajlar, örnek denemeler ve açıklamalar Fişlik için yazılmış özgün metinlerdir; başka bir eserden alıntı içermez. Aynı CC BY-SA 4.0 lisansıyla paylaşılır.
+
+`audio/toefl/` içindeki sesler, `data/toefl.js` metinlerinden [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) ses modeliyle üretilmiştir; gerçek kişilerin kayıtları değildir. Aynı CC BY-SA 4.0 lisansıyla paylaşılır.
 
 Kelime desteleri aşağıdaki kaynaklardan türetilmiştir:
 

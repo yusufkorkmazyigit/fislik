@@ -1,7 +1,7 @@
 {
-  "name": "Fişlik — IELTS çalışma uygulaması",
+  "name": "Fişlik — IELTS ve TOEFL çalışma uygulaması",
   "short_name": "Fişlik",
-  "description": "Hedef banda göre günlük plan, kelime kartları, Reading testi, Writing rehberi ve seviyeli hikâyelerle IELTS çalışma uygulaması.",
+  "description": "Hedef banda göre günlük plan, kelime kartları, Reading testi, Writing rehberi ve seviyeli hikâyelerle IELTS ve TOEFL çalışma uygulaması.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

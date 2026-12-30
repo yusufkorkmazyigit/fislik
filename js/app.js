@@ -182,12 +182,14 @@ try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); if (p.direc
 function savePrefs(){ try { localStorage.setItem(PREFS_KEY, JSON.stringify({ direction, mode })); } catch {} }
 let editing = null;
 let session = null;
-function go(v){ if (v.name !== "wpractice" && wrTimer) { stopWrTimer(); saveWr(); } if (v.name !== "rtest" && rtTimer) stopRtTimer(); if (v.name !== "spractice" && sp) spCleanup(); view = v; editing = null; closeSheet(); window.scrollTo(0, 0); render(); }
+function go(v){ if (TF && view.name === "tfrun" && v.name !== "tfrun") TF.leave(); if (v.name !== "wpractice" && wrTimer) { stopWrTimer(); saveWr(); } if (v.name !== "rtest" && rtTimer) stopRtTimer(); if (v.name !== "spractice" && sp) spCleanup(); view = v; editing = null; closeSheet(); window.scrollTo(0, 0); render(); }
 
 const app = document.getElementById("app");
+let TF = null;   // TOEFL bölümü (js/toefl.js); en altta başlatılır
 function render(){
   if (view.name === "deck" && !store.decks[view.id]) view = { name: "home" };
-  if (view.name === "home") renderHome();
+  if (TF && TF.views[view.name]) TF.views[view.name](view.id);
+  else if (view.name === "home") renderHome();
   else if (view.name === "vocab") renderVocab();
   else if (view.name === "deck") renderDeck();
   else if (view.name === "study") renderStudy();
@@ -214,7 +216,7 @@ function render(){
 function header(){
   const [q, a] = quoteOfDay();
   return `<header class="top">
-    <div class="brandbox"><button class="brand" data-act="home">Fişlik <small>IELTS çalışma uygulaması</small></button><button class="helplink" data-act="help">Nasıl kullanılır?</button></div>
+    <div class="brandbox"><button class="brand" data-act="home">Fişlik <small>IELTS ve TOEFL çalışma uygulaması</small></button><button class="helplink" data-act="help">Nasıl kullanılır?</button></div>
     <blockquote class="quote">“${esc(q)}”<cite>${esc(a)}</cite></blockquote>
   </header>`;
 }
@@ -226,7 +228,7 @@ function footer(){
     ${inClaude ? "" : `<div class="row"><button class="btn ghost small" data-act="export">Yedeği indir</button><label class="btn ghost small" style="cursor:pointer">Yedekten yükle<input type="file" accept="application/json,.json" data-act="import" hidden></label></div>`}
     <div>Yanlış bir çeviri, hatalı bir soru ya da bir öneri mi var? ${feedbackLink()} <span class="hint">(GitHub hesabı gerekir)</span></div>
     <div>Kelime seviyeleri: CEFR-J Wordlist 1.5 (Tono Laboratory, TUFS) ve Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0). Türkçe anlamlar, hikâyeler, sorular ve örnek denemeler Fişlik için hazırlanmıştır.</div>
-    <div class="disclaimer">Fişlik bağımsız ve ücretsiz bir çalışma aracıdır. IELTS, British Council, IDP: IELTS Australia ve Cambridge University Press &amp; Assessment'a ait bir markadır; Fişlik'in bu kurumlarla resmî bir bağlantısı yoktur. Uygulamadaki band puanları yaklaşık tahminlerdir, resmî sonuç yerine geçmez.</div>
+    <div class="disclaimer">Fişlik bağımsız ve ücretsiz bir çalışma aracıdır. IELTS, British Council, IDP: IELTS Australia ve Cambridge University Press &amp; Assessment'a ait bir markadır; TOEFL ve TOEFL iBT, ETS'nin tescilli markalarıdır. Fişlik'in bu kurumlarla resmî bir bağlantısı yoktur. Uygulamadaki puanlar yaklaşık tahminlerdir, resmî sonuç yerine geçmez.</div>
   </footer>`;
 }
 function barHTML(c, total){
@@ -354,7 +356,7 @@ function renderHelp(){
     <h2 class="ptitle">Nasıl kullanılır?</h2>
     <p class="hint">Fişlik, IELTS kelimelerini aralıklı tekrarla öğrenmen için yapıldı: bilmediğin kelimeler sık, öğrendiklerin hiç karşına çıkmaz. Böylece zamanını bilmediklerine harcarsın.</p>
     <ol class="help">
-      ${step(0, "Hedefini belirle", `<p><b>Bugün</b> sekmesinde sınav türünü (Academic / General Training), hedef band puanını ve istersen sınav tarihini gir. Fişlik buna göre günlük kart sayısı, desteler ve okuma seviyesi önerir; <b>Bugünün planı</b> listesi de her gün ne yapman gerektiğini gösterir. Uygulama üç sekmeden oluşur: <b>Bugün</b>, <b>Kelime</b>, <b>Okuma</b>.</p>`)}
+      ${step(0, "Hedefini belirle", `<p><b>Bugün</b> sekmesinde sınav türünü (Academic / General Training), hedef band puanını ve istersen sınav tarihini gir. Fişlik buna göre günlük kart sayısı, desteler ve okuma seviyesi önerir; <b>Bugünün planı</b> listesi de her gün ne yapman gerektiğini gösterir. </p>`)}
       ${step(1, "Bir deste ekle", `<p><b>Kelime</b> sekmesindeki <b>Hazır şablonlar</b> bölümünden seviyene uygun bir deste (A2, B1, B2, C1) ya da bir <b>konu destesi</b> (Çevre, Eğitim…) seç ve <b>Ekle</b>'ye bas. Hedefine uygun desteler <b>Önerilen</b> diye işaretlidir. İstersen kendi desteni oluşturup kelimeleri tek tek de ekleyebilirsin.</p>`)}
       ${step(2, "Çalışmaya başla", `<p><b>Çalışmaya başla</b> sana bugün çalışman gereken kartları getirir. Her oturumda en fazla ${NEW_PER_SESSION} yeni kelime gelir. İki çalışma şekli var:</p>
         <ul><li><b>Kart çevir:</b> Kelimeyi gör, anlamını düşün, sonra kartı çevir. Arka yüzde anlam, tanım, örnek cümle ve cümlenin Türkçesi var.</li>
@@ -368,6 +370,7 @@ function renderHelp(){
       ${step(6, "Hikâye oku", `<p><b>Okuma</b> sekmesinde A1'den C1'e 45 hikâye var; sıradaki önerilen hikâye en üstte durur. Gerçek sınava hazırlık için aynı sekmede 3 pasaj, 40 soru ve 60 dakikalık <b>IELTS Reading testi</b> var; bitirince tahmini band puanını ve en çok zorlandığın soru tipini görürsün. Bilmediğin kelimeye dokun: Türkçesini ve cümleyi görürsün, istersen destene eklersin. Hikâyenin sonundaki <b>True / False / Not Given</b> soruları IELTS Reading'e hazırlar.</p>`)}
       ${step(6.5, "Writing pratiği yap", `<p><b>Writing</b> sekmesinde iki görev var. <b>Task 1</b> için grafik, tablo ve süreç şeması betimleme rehberi, dil bankası ve grafikli 5 örnek cevap; <b>Task 2</b> için beş deneme türü, yapı şablonları ve açıklamalı band 7+ örnek denemeler. <b>Task 1 yaz</b> 20 dakika, <b>Task 2 yaz</b> 40 dakika sayaçla başlar. <b>Deneme yaz</b> ile 40 dakikalık sayaçla bir soru cevapla; bitirince kelime sayısı, paragraf, bağlaç çeşitliliği, tekrar ve akademik üslup otomatik kontrol edilir, sonra kendi değerlendirme listeni doldurursun. Haftada en az iki deneme hedefle.</p>`)}
       ${step(6.7, "Speaking ve Listening", `<p><b>Speaking</b> sekmesinde sınav biçimi, kriterler, Part 1 konuları, Part 2 cue card'ları ve örnek konuşmalar var. <b>Deneme sınavı</b> Part 1, 2 ve 3'ü sırayla yaptırır; her cevabını kaydeder, sonunda dinlersin. Kayıtlar yalnızca senin cihazında durur ve sayfadan çıkınca silinir. Aynı sekmedeki <b>Listening rehberi</b> stratejileri ve resmî ücretsiz deneme kaynaklarını gösterir.</p>`)}
+      ${step(6.9, "TOEFL'a hazırlan", `<p><b>TOEFL</b> sekmesi 2026 biçimindeki 12 görev türünü içerir. Sınav tarihini girersen kalan güne göre her gün üç görev önerir. Alıştırmalarda cevap ve açıklama hemen gelir; <b>mini</b> ve <b>tam deneme</b> süreli ilerler, sonunda 1–6 ölçeğinde kaba bir tahmin verir. Speaking kayıtların yalnızca cihazında durur. Dinleme sesleri ilk açılışta internet ister, sonra çevrimdışı da çalar.</p>`)}
       ${step(7, "İlerlemeni koru", `<p>İlerlemen bu tarayıcıda saklanır. Sayfanın en altındaki <b>Yedeği indir</b> tüm ilerlemeni (desteler, takvim, hedef, skorlar, denemeler) tek dosyaya kaydeder. Bu dosyayı diğer cihazına at (iPhone'a AirDrop ya da Dosyalar ile) ve orada <b>Yedekten yükle</b> de: iki cihazın ilerlemesi <b>birleştirilir</b>, hiçbir şey silinmez, aynı desteler tek deste olur ve her kelimede en son çalışılan hâli alınır. Telefonda tarayıcı menüsünden <b>Ana ekrana ekle</b> dersen Fişlik uygulama gibi açılır ve internetsiz de çalışır.</p>`)}
     </ol>
     <h3 class="sec">Klavye kısayolları</h3>
@@ -380,7 +383,7 @@ function renderHelp(){
 
 function navHTML(active){
   const tab = (act, label) => `<button data-act="${act}" ${active === act ? 'aria-current="page"' : ""}>${label}</button>`;
-  return `<nav class="tabs" aria-label="Bölümler">${tab("home", "Bugün")}${tab("vocab", "Kelime")}${tab("stories", "Okuma")}${WR ? tab("writing", "Writing") : ""}${SP ? tab("speaking", "Speaking") : ""}</nav>`;
+  return `<nav class="tabs" aria-label="Bölümler">${tab("home", "Bugün")}${tab("vocab", "Kelime")}${tab("stories", "Okuma")}${WR ? tab("writing", "Writing") : ""}${SP ? tab("speaking", "Speaking") : ""}${TF ? tab("toefl", "TOEFL") : ""}</nav>`;
 }
 
 /* yedek hatırlatması: ilerleme yalnızca bu tarayıcıda durduğu için ara sıra yedek almayı hatırlat */
@@ -423,8 +426,8 @@ function planFormHTML(){
 }
 
 function planCardHTML(){
-  if (planEditing || !plan) return planFormHTML();
-  if (!hasPlan()) return `<div class="plan-mini"><button class="helplink" data-act="planEdit">🎯 Hedef belirle: band ve sınav tarihine göre öneri al</button></div>`;
+  if (planEditing || (!plan && !(TF && TF.hasPlan()))) return planFormHTML();
+  if (!hasPlan()) return `<div class="plan-mini"><button class="helplink" data-act="planEdit">🎯 IELTS hedefi belirle: band ve sınav tarihine göre öneri al</button></div>`;
   const left = daysLeft(), rec = recommend();
   const when = left === null ? "Sınav tarihi belirlenmedi"
              : left > 1 ? `Sınava <b>${left} gün</b> var` : left === 1 ? "Sınav <b>yarın</b>. Başarılar!" : left === 0 ? "Sınav <b>bugün</b>. Başarılar!" : "Sınav tarihin geçti. Yeni tarih girebilirsin.";
@@ -462,6 +465,7 @@ function renderHome(){
   app.innerHTML = header() + navHTML("home") + `
     ${planCardHTML()}
     ${backupReminderHTML()}
+    ${TF ? TF.homeHTML() : ""}
     ${todayPlanHTML(all, due)}
     ${all.length ? `<section class="today">
       <div><h2>Bugün çalışılacak</h2><div class="n">${due}<span>kart</span></div></div>
@@ -1688,7 +1692,7 @@ function endStudy(){
 /* ---------- yedekleme ve cihazlar arası birleştirme ---------- */
 // Tüm ilerleme tek nesnede: yedek dosyası bunu taşır, birleştirme bunun üzerinde çalışır.
 function collectProgress(){
-  return { decks: store.decks, activity, plan, quizBest, rtBest, essays: wr.essays, spLog };
+  return { decks: store.decks, activity, plan, quizBest, rtBest, essays: wr.essays, spLog, toefl: TF ? TF.get() : null };
 }
 const deckKey = d => d.template || (d.starter ? "paket1" : null);
 // Saf fonksiyon: cur ve inc'i değiştirmez; birleşmiş ilerlemeyi ve bir özet döndürür.
@@ -1733,6 +1737,7 @@ function mergeProgress(cur, inc){
   (inc.essays || []).forEach(e => { if (e && !eids.has(e.id)) { out.essays.push(clone(e)); eids.add(e.id); sum.essaysAdded++; } });
   out.essays.sort((x, y) => x.date - y.date);
   out.spLog = [...new Set([...(out.spLog || []), ...(inc.spLog || [])])].sort((x, y) => x - y);
+  if (TF) out.toefl = TF.merge(out.toefl, inc.toefl);
   return { merged: out, sum };
 }
 
@@ -1758,6 +1763,7 @@ async function importBackup(file){
   quizBest = merged.quizBest; try { localStorage.setItem(QUIZ_KEY, JSON.stringify(quizBest)); } catch {}
   rtBest = merged.rtBest; try { localStorage.setItem(RT_KEY, JSON.stringify(rtBest)); } catch {}
   wr.essays = merged.essays; saveWr();
+  if (TF) TF.set(merged.toefl);
   spLog = merged.spLog; try { localStorage.setItem(SP_KEY, JSON.stringify(spLog.slice(-200))); } catch {}
   const parts = [sum.decksMerged && `${sum.decksMerged} deste birleşti`, sum.decksAdded && `${sum.decksAdded} yeni deste`, sum.cardsUpdated && `${sum.cardsUpdated} kart güncellendi`, sum.cardsAdded && `${sum.cardsAdded} kart eklendi`, sum.essaysAdded && `${sum.essaysAdded} deneme eklendi`].filter(Boolean);
   toast(parts.length ? `Birleştirildi: ${parts.join(", ")}.` : "Yedekteki her şey bu cihazda zaten vardı.", 7000);
@@ -1768,7 +1774,8 @@ async function importBackup(file){
 app.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b || b.dataset.act === "import") return;
   const act = b.dataset.act, id = b.dataset.id;
-  if (act === "home") go({ name: "home" });
+  if (TF && (act === "toefl" || act.startsWith("tf"))) TF.act(act, b);
+  else if (act === "home") go({ name: "home" });
   else if (act === "open") { filter = "all"; query = ""; go({ name: "deck", id }); }
   else if (act === "study") startSession([id], false);
   else if (act === "studyEvery") startSession([id], true, k => k.status !== "known");
@@ -1913,6 +1920,7 @@ app.addEventListener("submit", e => {
   e.preventDefault();
   const f = e.target;
   if (f.dataset.form === "typed") { submitTyped(f.typed.value); return; }
+  if (f.dataset.form === "tfplan" && TF) return TF.submitPlan(f);
   if (f.dataset.form === "plan") {
     const first = !hasPlan();
     plan = { band: BANDS.includes(f.band.value) ? f.band.value : "7.0", type: f.type.value === "general" ? "general" : "academic", date: /^\d{4}-\d{2}-\d{2}$/.test(f.date.value) ? f.date.value : "" };
@@ -1952,6 +1960,7 @@ app.addEventListener("change", e => {
   if (e.target.dataset.rsel && rt) { rt.ans[e.target.dataset.rsel] = e.target.value; rtCounts(); }
 });
 app.addEventListener("input", e => {
+  if (TF && view.name === "tfrun" && TF.input(e.target)) return;
   if (e.target.dataset.spnotes !== undefined && sp) { sp.notes = e.target.value; return; }
   if (e.target.dataset.rgap && rt) { rt.ans[e.target.dataset.rgap] = e.target.value; rtCounts(); return; }
   if (e.target.dataset.field === "essay" && wr.draft) {
@@ -1966,6 +1975,7 @@ app.addEventListener("input", e => {
 });
 
 document.addEventListener("keydown", e => {
+  if (TF && view.name === "tfrun") return TF.keydown(e);
   if (sheet && e.key === "Escape") { const b = sheet.btn; closeSheet(); if (b && b.isConnected) b.focus(); return; }
   if (view.name !== "study" || !session) return;
   if (e.key === "Escape") return endStudy();
@@ -1984,6 +1994,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- başlat ---------- */
+TF = window.FISLIK_TOEFL_UI ? window.FISLIK_TOEFL_UI({ app, esc, toast, header, footer, navHTML, go, render, shuffle, fmtTime, wrWords, dayKey, now, DAY, uid, spMime, canRecord, viewName: () => view.name }) : null;
 store.loadLocal();
 render();
 store.connect();

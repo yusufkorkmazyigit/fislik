@@ -1,4 +1,4 @@
-# Fişlik — IELTS çalışma uygulaması
+# Fişlik — IELTS ve TOEFL çalışma uygulaması
 
 Fişlik, IELTS'e hazırlananlar için yapılmış sade bir kelime kartı uygulamasıdır. Kelimeler kategorilere (destelere) ayrılır. Her kartı çevirdikten sonra **Bilmiyorum**, **Öğreniyorum** ya da **Öğrendim** dersin. Uygulama da her kelimeyi unutmaya başlayacağın zamana denk gelecek şekilde yeniden karşına çıkarır (*spaced repetition*, aralıklı tekrar).
 
@@ -7,7 +7,8 @@ Sunucu, hesap ya da kurulum gerekmez. Tek bir HTML sayfasıdır ve verilerin tar
 ## Özellikler
 
 - **Hedef ve günlük plan:** İlk açılışta sınav türünü (Academic / General Training), hedef band puanını ve sınav tarihini girersin. Fişlik buna göre günlük kart sayısı, desteler (*Önerilen*) ve okuma seviyesi önerir, sınava kalan günleri sayar; sınava bir aydan az kaldıysa günlük hedefi artırmayı önerir. **Bugünün planı** listesi kelime ve okuma görevlerini gösterir ve yaptıkça kendiliğinden işaretlenir.
-- **Beş sekme:** *Bugün* (plan, çalışma, ilerleme), *Kelime* (desteler, kelime listeleri, şablonlar), *Okuma* (Reading testi ve hikâyeler), *Writing* (Task 1 ve Task 2), *Speaking* (ve Listening rehberi).
+- **Altı sekme:** *Bugün* (plan, çalışma, ilerleme), *Kelime* (desteler, kelime listeleri, şablonlar), *Okuma* (Reading testi ve hikâyeler), *Writing* (Task 1 ve Task 2), *Speaking* (ve Listening rehberi), *TOEFL*.
+- **TOEFL iBT (Ocak 2026 biçimi):** Dört bölümdeki 12 görev türünün hepsi için taktik ve alıştırma: harf tamamlama, günlük ve akademik metinler, dört dinleme görevi (sesli), cümle kurma, 7 dakikalık e-posta, 10 dakikalık tartışma yazısı, dinle-tekrar et ve 45 saniyelik mülakat (kayıtlı). Sınav tarihine göre günlük üç görev önerir. Tam deneme resmî soru sayılarını ve sürelerini kullanır (50 / 47 / 12 / 11 soru), mini deneme yaklaşık 40 dakikadır; yarım kalan deneme saklanır. Sonuç 1–6 ölçeğinde kaba bir tahmindir: deneme uyarlamalı değildir, Writing ve Speaking puanını ETS ölçütlerinin özetine göre kendin verirsin.
 - **Speaking:** Sınav biçimi ve dört kriter, işe yarar kalıplar, 10 konuda Part 1 soruları ve örnek cevaplar, 10 cue card (4'ünde yaklaşık 2 dakikalık band 7+ örnek konuşma) ve Part 3 soruları. **Deneme sınavı** Part 1, 2 (1 dk hazırlık + 2 dk konuşma) ve 3'ü sırayla yaptırır; her cevap tarayıcının kendi kayıt özelliğiyle kaydedilir ve sonunda dinlenir ya da indirilir. Kayıtlar hiçbir yere gönderilmez, sayfadan çıkınca silinir; mikrofon yoksa pratik sayaçlarla yapılır.
 - **Listening rehberi:** Sınav biçimi, soru tiplerine göre stratejiler, sık yapılan hatalar (yazım, sayılar, harf harf okunan isimler) ve resmî ücretsiz deneme kaynaklarına bağlantılar.
 - **Writing Task 1 (Academic):** Grafik betimleme rehberi (yapı, genel özetin önemi, sık hatalar), artış/azalış/karşılaştırma/süreç/harita dil bankası ve çizgi, sütun, pasta grafik, tablo ve süreç şeması için grafikli band 7+ örnek cevaplar. Grafikler veriden SVG olarak çizilir (açık ve koyu temada ayrı renkler, desenli çizgiler, doğrudan etiketler, "tablo olarak gör"); veriler kurgusaldır. 6 soruluk bankadan 20 dakikalık sayaçla yazılır; uzunluk, paragraf, genel özet, veri kullanımı, eğilim/karşılaştırma dili (süreçlerde edilgen yapı ve sıralama) ve nesnellik otomatik kontrol edilir.
@@ -51,6 +52,7 @@ Klasörü indirip `index.html` dosyasını tarayıcıda açman yeterli. Çevrimd
 index.html          Sayfa iskeleti
 css/style.css       Tasarım (açık/koyu tema)
 js/app.js           Uygulama mantığı (bağımlılık yok)
+js/toefl.js         TOEFL bölümü
 data/decks.js       Uygulamanın yüklediği hazır desteler
 data/*.json         Aynı desteler, başka projelerde kullanmak için JSON olarak
 data/stories.js     Hikâyeler ve hikâye sözlüğü (tools/stories/ ile üretilir)
@@ -58,6 +60,8 @@ data/writing.js     Writing Task 2: türler, örnek denemeler, kriterler, bağla
 data/task1.js       Writing Task 1: rehber, dil bankası, grafik verileri, örnek cevaplar, sorular
 data/reading.js     IELTS Reading testleri (tools/check_reading.js ile kontrol edilir)
 data/speaking.js    Speaking soruları, cue card'lar, örnek cevaplar ve Listening rehberi
+data/toefl.js       TOEFL metinleri ve soruları (tools/check_toefl.js ile kontrol edilir)
+audio/toefl/        Dinleme sesleri (tools/toefl/audio.py ile üretilir)
 tools/stories/      Hikâye kaynakları, sözlük ve üretim betiği
 data/konu-*.json    Konu desteleri (decks.js içinde de var)
 manifest.webmanifest, icons/   Ana ekrana ekleme bilgileri ve ikonlar
@@ -94,7 +98,7 @@ Betik, sözlükte karşılığı olmayan kelimeleri listeler; onları `tools/sto
 - Her seviyede, alt seviyelerde hiç geçmeyen kelimeler seçildi.
 - Bu kelimeler [wordfreq](https://github.com/rspeer/wordfreq) kütüphanesindeki kullanım sıklığına göre sıralandı ve her seviyeden ilk 500 kelime alındı.
 - Türkçe anlamlar bu proje için hazırlandı.
-- Hikâyeler, hikâye sözlüğü, konu destelerinin tanım ve örnek cümleleri ile Writing ve Reading bölümlerindeki sorular, pasajlar ve örnek denemeler Fişlik için yazıldı; başka bir eserden alınmadı.
+- Hikâyeler, hikâye sözlüğü, konu destelerinin tanım ve örnek cümleleri ile Writing, Reading ve TOEFL bölümlerindeki sorular, pasajlar ve örnek denemeler Fişlik için yazıldı; başka bir eserden alınmadı.
 
 Hata gördüğün bir anlam olursa *issue* açabilir ya da düzeltmeyi *pull request* olarak gönderebilirsin.
 
@@ -109,7 +113,7 @@ Yanlış bir çeviri, hatalı bir soru ya da bir öneri için [Issues](https://g
 
 ## Resmî değildir
 
-Fişlik bağımsız ve ücretsiz bir çalışma aracıdır. IELTS, British Council, IDP: IELTS Australia ve Cambridge University Press & Assessment'a ait bir markadır; Fişlik'in bu kurumlarla resmî bir bağlantısı yoktur. Uygulamadaki band puanları yaklaşık tahminlerdir, resmî sonuç yerine geçmez.
+Fişlik bağımsız ve ücretsiz bir çalışma aracıdır. IELTS, British Council, IDP: IELTS Australia ve Cambridge University Press & Assessment'a ait bir markadır; TOEFL ve TOEFL iBT, ETS'nin tescilli markalarıdır. Fişlik'in bu kurumlarla resmî bir bağlantısı yoktur. Uygulamadaki puanlar yaklaşık tahminlerdir, resmî sonuç yerine geçmez.
 
 ## Lisans
 

@@ -1,13 +1,16 @@
 /* Fişlik service worker: uygulamayı çevrimdışı çalıştırır.
    Uygulama dosyaları önce ağdan istenir (her açılışta güncel sürüm), ağ yoksa ya da
    birkaç saniye içinde cevap gelmezse önbellekteki sürüm verilir. Yazı tipleri önce önbellekten. */
-const CACHE = "fislik-v7";
+const CACHE = "fislik-v8";
+const AUDIO = "fislik-audio-v1";   // TOEFL sesleri: kabukla birlikte silinmez, çaldıkça birikir
 const NET_TIMEOUT = 3500;   // ms; yavaş bağlantıda bu süreden sonra önbellekteki sürüm açılır
 const SHELL = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
+  "js/toefl.js",
+  "data/toefl.js",
   "data/decks.js",
   "data/stories.js",
   "data/writing.js",
@@ -29,7 +32,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith("fislik-") && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("fislik-") && k !== CACHE && k !== AUDIO).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -50,6 +53,17 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.includes("/audio/")) {
+    e.respondWith(caches.open(AUDIO).then(async cache => {
+      const hit = await cache.match(req.url);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res && res.status === 200) cache.put(req.url, res.clone());
+      return res;
+    }));
+    return;
+  }
 
   e.respondWith(caches.open(CACHE).then(async cache => {
     // sayfa açılışları "?..." gibi eklerle gelse de kabuğu bulsun
